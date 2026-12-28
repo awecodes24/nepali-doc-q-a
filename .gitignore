@@ -2,4 +2,6 @@
 __pycache__/
 .env
 data/raw/
+data/processed/
 *.pyc
+nepali-doc-qaa.zip
