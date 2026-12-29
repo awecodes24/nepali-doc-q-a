@@ -7,7 +7,7 @@ Retrieval-augmented question answering over Nepali PDF documents.
 | 1. Ingestion: PDF → clean text → chunks | done |
 | 2. Embeddings and pgvector search | done |
 | 3. Retrieval evaluation (hit rate@5) | tool ready, embedding score to be measured |
-| 4. Answer generation and FastAPI | |
+| 4. Answer generation and FastAPI | written, answer accuracy to be measured |
 | 5. Docker image, CI, deployment | |
 
 ## Setup (Windows PowerShell)
@@ -55,6 +55,31 @@ To compare models, give them the same chunk size, then re-index and evaluate:
 If you use these questions to pick a model, write new ones before quoting a
 final score.
 
+## Ask questions
+
+Answers come from a language model, by default Gemini's free tier. Create a key
+in Google AI Studio (aistudio.google.com), then:
+
+    pip install -e ".[dev]"             # once, for the new packages
+    $env:LLM_API_KEY = "your-key"       # per PowerShell window; never commit it
+    python -m nepali_qa.answer "मेडिकल प्रवेश परीक्षाको फाराम भर्ने अन्तिम मिति कहिले हो?"
+    uvicorn nepali_qa.api:app           # try it at http://127.0.0.1:8000/docs
+    python -m nepali_qa.evaluate_answers
+
+The last command asks every question in `eval/questions.jsonl` plus four the
+documents cannot answer (`eval/unanswerable.jsonl`). It pauses between
+questions to stay within the free rate limit. Read `eval/answers.jsonl` before
+quoting a score: the automatic check can mark a correct rewording as wrong.
+
+Google may use free-tier prompts to improve its products. That is acceptable
+for public notices, not for private documents.
+
+Any OpenAI-compatible API works: set `LLM_BASE_URL`, `LLM_MODEL` and
+`LLM_API_KEY`. (Hugging Face's hosted models now need paid credits.)
+
+Before making the API public, add rate limiting, or strangers can use up your
+quota.
+
 ## Design decisions
 
 - **OCR:** Tesseract `Devanagari+eng` at 300 DPI. On 30 facts read by eye from
@@ -66,6 +91,10 @@ final score.
 - **Search:** cosine distance with an HNSW index. At this size an exact scan
   would do; the index matters as the corpus grows.
 - **Re-indexing:** one transaction, so a failed run keeps the old index.
+- **Grounding:** the model may use only the retrieved passages, must cite
+  them, and replies `NOT_FOUND` when they lack the answer.
+- **API:** the model loads once, database connections are pooled and released
+  before the slow model call, and error details stay in the server log.
 
 ## Known limits
 

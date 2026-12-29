@@ -1,4 +1,4 @@
-"""Settings shared by indexing and search. Override with environment variables."""
+"""Settings for indexing, search and answering. Override with environment variables."""
 
 import os
 
@@ -10,3 +10,11 @@ DATABASE_URL = os.getenv(
 )
 
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "intfloat/multilingual-e5-base")
+
+# Any OpenAI-compatible chat API works. The default is Gemini's free tier.
+LLM_BASE_URL = os.getenv(
+    "LLM_BASE_URL",
+    "https://generativelanguage.googleapis.com/v1beta/openai",
+)
+LLM_MODEL = os.getenv("LLM_MODEL", "gemini-3.5-flash-lite")
+LLM_API_KEY = os.getenv("LLM_API_KEY", "")

@@ -3,6 +3,7 @@
 import psycopg
 from pgvector.psycopg import register_vector
 from psycopg.rows import dict_row
+from psycopg_pool import ConnectionPool
 
 from nepali_qa.config import DATABASE_URL
 
@@ -86,3 +87,23 @@ def search(connection, query_vector, model_name: str, top_k: int = 5) -> list[di
         """,
         {"query": query_vector, "top_k": top_k},
     ).fetchall()
+
+
+def count_chunks(connection) -> int:
+    return connection.execute("SELECT count(*) AS total FROM chunks").fetchone()["total"]
+
+
+def open_pool(url: str = DATABASE_URL) -> ConnectionPool:
+    """Keep a few connections open, so a request does not pay to connect."""
+    connect(url).close()  # fails fast, and creates the vector extension
+
+    return ConnectionPool(
+        url,
+        min_size=1,
+        max_size=5,
+        timeout=10,  # seconds a request waits before giving up
+        check=ConnectionPool.check_connection,  # replace dead connections
+        kwargs={"autocommit": True, "row_factory": dict_row},
+        configure=register_vector,
+        open=True,
+    )

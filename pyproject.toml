@@ -10,8 +10,11 @@ dependencies = [
     "pymupdf",
     "npttf2utf",
     "sentence-transformers>=6,<7",
-    "psycopg[binary]>=3.2",
+    "psycopg[binary,pool]>=3.2",
     "pgvector>=0.4",
+    "httpx",
+    "fastapi",
+    "uvicorn",
 ]
 
 [project.optional-dependencies]

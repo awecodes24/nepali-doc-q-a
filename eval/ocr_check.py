@@ -27,7 +27,10 @@ FACTS = {
                                "५०प्रतिशत": 4},
     ("Nepali_notice.pdf", 5): {"५०औं": 2, "५०%": 1, "२००": 1, "०.२५": 1},
 }
-SETTINGS = [("nep+eng", 200), ("Devanagari+eng", 300)]
+SETTINGS = [
+    ("nep+eng", 200),
+    ("nep+eng", 300),
+]
 
 
 def times_found(fact: str, text: str) -> int:

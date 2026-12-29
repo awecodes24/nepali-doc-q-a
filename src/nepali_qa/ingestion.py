@@ -408,7 +408,7 @@ def main():
     )
     parser.add_argument("--tessdata", type=Path, default=Path("tessdata"))
     parser.add_argument("--tesseract", default="tesseract")
-    parser.add_argument("--ocr-lang", default="Devanagari+eng")
+    parser.add_argument("--ocr-lang", default="nep+eng")
     parser.add_argument("--dpi", type=int, default=300)
     parser.add_argument("--timeout", type=int, default=120)
     args = parser.parse_args()
