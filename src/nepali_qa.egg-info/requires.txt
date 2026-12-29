@@ -1,0 +1,8 @@
+pymupdf
+npttf2utf
+sentence-transformers<7,>=6
+psycopg[binary]>=3.2
+pgvector>=0.4
+
+[dev]
+pytest

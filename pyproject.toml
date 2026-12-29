@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nepali-qa"
+version = "0.2.0"
+requires-python = ">=3.10"
+dependencies = [
+    "pymupdf",
+    "npttf2utf",
+    "sentence-transformers>=6,<7",
+    "psycopg[binary]>=3.2",
+    "pgvector>=0.4",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

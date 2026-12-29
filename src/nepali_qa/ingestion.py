@@ -121,13 +121,13 @@ def check_quality(text: str) -> tuple[list[str], bool]:
         problems.append(f"only {ratio:.0%} Devanagari")
         eligible = False
 
-    # A date mixing both digit sets is an OCR misread. A wrong Nepali digit
-    # (५ read as ४) cannot be caught here.
-    dates = re.findall(r"(?<!\d)\d{4}[-/.]\d{1,2}[-/.]\d{1,2}(?!\d)", text)
+    # A number mixing both digit sets (amount, date, phone) is an OCR misread.
+    # A wrong Nepali digit (५ read as ४) cannot be caught here.
+    numbers = re.findall(r"[0-9०-९]+(?:[,./:-][0-9०-९]+)*", text)
 
-    for date in sorted(set(dates)):
-        if re.search(r"[0-9]", date) and re.search(r"[०-९]", date):
-            problems.append(f"suspicious date {date}")
+    for number in sorted(set(numbers)):
+        if re.search(r"[0-9]", number) and re.search(r"[०-९]", number):
+            problems.append(f"suspicious number {number}")
 
     return problems, eligible
 
@@ -408,8 +408,8 @@ def main():
     )
     parser.add_argument("--tessdata", type=Path, default=Path("tessdata"))
     parser.add_argument("--tesseract", default="tesseract")
-    parser.add_argument("--ocr-lang", default="nep+eng")
-    parser.add_argument("--dpi", type=int, default=200)
+    parser.add_argument("--ocr-lang", default="Devanagari+eng")
+    parser.add_argument("--dpi", type=int, default=300)
     parser.add_argument("--timeout", type=int, default=120)
     args = parser.parse_args()
 
