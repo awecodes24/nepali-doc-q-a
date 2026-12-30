@@ -1,7 +1,9 @@
-.venv/
 __pycache__/
+*.egg-info/
+.venv/
 .env
-data/raw/
+.pytest_cache/
+.ruff_cache/
+tessdata/
 data/processed/
-*.pyc
 nepali-doc-qaa.zip

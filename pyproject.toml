@@ -18,10 +18,19 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest"]
+dev = [
+    "pytest",
+    "ruff",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+nepali_qa = ["static/*"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]  # real errors only; the same on every ruff version
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

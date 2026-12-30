@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from nepali_qa import api, db
+from nepali_qa.api import RateLimiter
 from nepali_qa.llm import LLMError
 
 CHUNK = {
@@ -90,3 +91,35 @@ def test_missing_index_is_a_503(client, monkeypatch):
     monkeypatch.setattr(db, "search", no_index)
 
     assert ask(client).status_code == 503
+
+
+def test_answer_reports_how_long_each_stage_took(client):
+    assert set(ask(client).json()["timing_ms"]) == {"retrieval", "generation"}
+
+
+def test_demo_page_is_served(client):
+    page = client.get("/")
+
+    assert page.status_code == 200
+    assert "सूचना सोधपुछ" in page.text
+
+
+def test_too_many_questions_get_a_429(client):
+    client.app.state.limiter = RateLimiter(2)
+
+    assert [ask(client).status_code for _ in range(2)] == [200, 200]
+
+    refused = ask(client)
+    assert refused.status_code == 429
+    assert int(refused.headers["retry-after"]) > 0
+
+
+def test_rate_limit_frees_up_after_the_window():
+    now = [0.0]
+    limiter = RateLimiter(1, window=60, clock=lambda: now[0])
+
+    assert limiter.wait_time() == 0
+    assert limiter.wait_time() == 60
+
+    now[0] = 60.0
+    assert limiter.wait_time() == 0

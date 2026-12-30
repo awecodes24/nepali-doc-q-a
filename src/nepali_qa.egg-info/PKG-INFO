@@ -12,3 +12,4 @@ Requires-Dist: fastapi
 Requires-Dist: uvicorn
 Provides-Extra: dev
 Requires-Dist: pytest; extra == "dev"
+Requires-Dist: ruff; extra == "dev"

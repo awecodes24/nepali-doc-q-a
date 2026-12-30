@@ -19,6 +19,7 @@ src/nepali_qa.egg-info/SOURCES.txt
 src/nepali_qa.egg-info/dependency_links.txt
 src/nepali_qa.egg-info/requires.txt
 src/nepali_qa.egg-info/top_level.txt
+src/nepali_qa/static/index.html
 tests/test_answer.py
 tests/test_api.py
 tests/test_chunking.py

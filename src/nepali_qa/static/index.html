@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ne">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>सूचना सोधपुछ: Nepali Document Q&amp;A</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Serif+Devanagari:wght@700&display=swap">
+<style>
+  :root {
+    --ink: #16213a; --paper: #f4f6f9; --sheet: #fff; --line: #d3d9e4;
+    --stamp: #24509b; --crimson: #b0202f; color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ink: #e6e9f0; --paper: #10141d; --sheet: #181e2a; --line: #323b4d;
+      --stamp: #93b3f0; --crimson: #ff7b86; color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink);
+         font: 1rem/1.7 "Noto Sans Devanagari", sans-serif; }
+  main { max-width: 42rem; margin: 0 auto; padding: 2rem 1rem 3rem; }
+  header { border-bottom: 4px double var(--crimson); margin-bottom: 1.5rem; }
+  h1 { margin: 0; font: 700 2rem/1.4 "Noto Serif Devanagari", serif; }
+  header p { margin: .25rem 0 .75rem; }
+  label { display: block; font-weight: 600; margin-bottom: .35rem; }
+  textarea { width: 100%; min-height: 5.5rem; padding: .75rem; resize: vertical;
+             font: inherit; color: inherit; background: var(--sheet);
+             border: 1px solid var(--line); border-radius: 4px; }
+  button { font: inherit; cursor: pointer; }
+  #ask { margin-top: .5rem; padding: .45rem 1.25rem; font-weight: 600; border: 0;
+         border-radius: 4px; background: var(--stamp); color: var(--sheet); }
+  #ask:disabled { opacity: .6; cursor: wait; }
+  .examples button { display: block; padding: 0; border: 0; background: none;
+                     color: var(--stamp); text-align: left; text-decoration: underline; }
+  :focus-visible { outline: 3px solid var(--stamp); outline-offset: 2px; }
+  #result { margin-top: 1.75rem; }
+  #answer { background: var(--sheet); border: 1px solid var(--line); padding: 1rem;
+            white-space: pre-wrap; overflow-wrap: anywhere; }
+  #answer.error { border-color: var(--crimson); }
+  #sources { list-style: none; padding: 0; }
+  #sources li { display: flex; gap: .85rem; align-items: center; margin: .7rem 0;
+                overflow-wrap: anywhere; }
+  .stamp { flex: none; width: 3.6rem; height: 3.6rem; border-radius: 50%;
+           display: grid; place-content: center; text-align: center;
+           font-size: .75rem; line-height: 1.2; transform: rotate(-8deg);
+           border: 4px double var(--stamp); color: var(--stamp); }
+  .stamp b { font-size: 1.1rem; }
+  footer { margin-top: 2.5rem; border-top: 1px solid var(--line); font-size: .875rem; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>सूचना सोधपुछ</h1>
+    <p>Ask about Nepali public notices, in Nepali or English. Answers show the page they came from.</p>
+  </header>
+
+  <form id="form">
+    <label for="question">तपाईंको प्रश्न (your question)</label>
+    <textarea id="question" maxlength="500" required></textarea>
+    <button id="ask" type="submit">सोध्नुहोस् (Ask)</button>
+  </form>
+
+  <div class="examples">
+    <p>Or try one of these:</p>
+    <button type="button">मेडिकल प्रवेश परीक्षाको फाराम भर्ने अन्तिम मिति कहिले हो?</button>
+    <button type="button">यो ऋणपत्रको ब्याज कति कति समयमा भुक्तानी हुन्छ?</button>
+    <button type="button">How early should I reach the exam centre?</button>
+  </div>
+
+  <section id="result" aria-live="polite" hidden>
+    <div id="answer"></div>
+    <ul id="sources"></ul>
+  </section>
+
+  <footer><p>Scanned pages can be misread. Check numbers against the original notice.</p></footer>
+</main>
+<script>
+const form = document.getElementById("form");
+const box = document.getElementById("question");
+const button = document.getElementById("ask");
+const result = document.getElementById("result");
+const answer = document.getElementById("answer");
+const sources = document.getElementById("sources");
+
+// textContent only: answers come from documents and a model, so never parse them as HTML
+function show(text, isError = false) {
+  result.hidden = false;
+  answer.textContent = text;
+  answer.classList.toggle("error", isError);
+  sources.replaceChildren();
+}
+
+function stamped(source) {
+  const item = document.createElement("li");
+  const mark = document.createElement("span");
+  const page = document.createElement("b");
+  const name = document.createElement("span");
+  mark.className = "stamp";
+  page.textContent = String(source.page).replace(/\d/g, (digit) => "०१२३४५६७८९"[digit]);
+  mark.append("पृष्ठ", page);
+  name.textContent = source.filename + (source.check_original ? " (check the original)" : "");
+  item.append(mark, name);
+  return item;
+}
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (button.disabled) return;
+  button.disabled = true;
+  show("खोज्दै छ… (searching)");
+
+  try {
+    const response = await fetch("ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question: box.value }),
+    });
+    const data = await response.json();
+
+    if (!response.ok) {
+      show(typeof data.detail === "string" ? data.detail : "That question could not be read.", true);
+      return;
+    }
+
+    show(data.answer);
+    const cited = data.sources.filter((source) => source.cited);
+
+    const pages = new Map(
+      cited.map((source) => [
+        source.filename + source.page,
+        source
+      ])
+    );
+
+    sources.append(...[...pages.values()].map(stamped));
+  } catch {
+    show("The server did not respond. Try again in a moment.", true);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+for (const example of document.querySelectorAll(".examples button")) {
+  example.addEventListener("click", () => {
+    box.value = example.textContent;
+    form.requestSubmit();
+  });
+}
+</script>
+</body>
+</html>

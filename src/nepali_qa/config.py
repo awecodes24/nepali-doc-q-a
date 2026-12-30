@@ -18,3 +18,6 @@ LLM_BASE_URL = os.getenv(
 )
 LLM_MODEL = os.getenv("LLM_MODEL", "gemini-3.5-flash-lite")
 LLM_API_KEY = os.getenv("LLM_API_KEY", "")
+
+# Questions per minute across all users; protects the free model quota. 0 = off.
+RATE_LIMIT_PER_MINUTE = int(os.getenv("RATE_LIMIT_PER_MINUTE", "10"))

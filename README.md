@@ -8,7 +8,7 @@ Retrieval-augmented question answering over Nepali PDF documents.
 | 2. Embeddings and pgvector search | done |
 | 3. Retrieval evaluation (hit rate@5) | tool ready, embedding score to be measured |
 | 4. Answer generation and FastAPI | written, answer accuracy to be measured |
-| 5. Docker image, CI, deployment | |
+| 5. Docker image, CI, deployment | image and CI written, hosting to be chosen |
 
 ## Setup (Windows PowerShell)
 
@@ -77,8 +77,44 @@ for public notices, not for private documents.
 Any OpenAI-compatible API works: set `LLM_BASE_URL`, `LLM_MODEL` and
 `LLM_API_KEY`. (Hugging Face's hosted models now need paid credits.)
 
-Before making the API public, add rate limiting, or strangers can use up your
-quota.
+## Demo page
+
+`uvicorn nepali_qa.api:app` serves a question page at http://127.0.0.1:8000 and
+the API docs at `/docs`. Across all users it accepts 10 questions a minute, to
+protect the free quota; change this with `RATE_LIMIT_PER_MINUTE`.
+
+## Run everything in Docker
+
+Run ingestion first, then:
+
+    $env:LLM_API_KEY = "your-key"
+    docker compose --profile app up -d --build --wait
+
+This starts the database, indexes `data/processed/chunks.jsonl`, then starts the
+app on port 8000. The first build downloads the embedding model (about 1.1 GB).
+
+## CI
+
+On each push to `main` and each pull request, `.github/workflows/ci.yml` lints,
+runs the tests against PostgreSQL, builds the image, and smoke-tests it with the
+real embedding model. Pushes to `main` also publish the image to
+`ghcr.io/<owner>/<repository>`.
+
+## Latency
+
+With the app running:
+
+    python eval/latency.py http://127.0.0.1:8000
+
+It sends 40 questions slowly enough to stay under the rate limit, and prints
+p50 and p95 for the whole request, retrieval and generation.
+
+## Hosting
+
+The host needs well over 512 MB of memory: the model weights alone are about
+1.1 GB. It also needs a PostgreSQL with pgvector. Index it once from your
+computer by setting `DATABASE_URL` and running `python -m nepali_qa.index`, then
+give the app the same `DATABASE_URL` and `LLM_API_KEY` as secrets.
 
 ## Design decisions
 
@@ -95,6 +131,7 @@ quota.
   them, and replies `NOT_FOUND` when they lack the answer.
 - **API:** the model loads once, database connections are pooled and released
   before the slow model call, and error details stay in the server log.
+- **Image:** CPU-only PyTorch, the model baked in, and no root user.
 
 ## Known limits
 

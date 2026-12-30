@@ -46,6 +46,9 @@ class ChatModel:
                 {"role": "user", "content": user},
             ],
             "max_tokens": 1024,
+            "reasoning": {
+                "enabled": False
+            },
         }
 
         try:

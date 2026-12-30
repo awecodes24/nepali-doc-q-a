@@ -1,3 +1,6 @@
+# docker compose up -d --wait                        database only, for development
+# docker compose --profile app up -d --build --wait  database, indexing and the app
+
 services:
   db:
     image: pgvector/pgvector:pg17
@@ -14,6 +17,33 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  # Runs once: loads data/processed/chunks.jsonl into the database
+  index:
+    build: .
+    profiles: [app]
+    command: python -m nepali_qa.index
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/nepali_qa
+    volumes:
+      - ./data:/app/data:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    build: .
+    profiles: [app]
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/nepali_qa
+      LLM_API_KEY: ${LLM_API_KEY:?LLM_API_KEY is required}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://openrouter.ai/api/v1}
+      LLM_MODEL: ${LLM_MODEL:-openrouter/free}
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      index:
+        condition: service_completed_successfully
 
 volumes:
   pgdata:
